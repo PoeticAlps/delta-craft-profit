@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>特勤制造收益</title>
+<meta name="theme-color" content="#17171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="特勤收益">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<style>
+:root{
+  --bg:#141416; --card:#1e1e21; --card2:#25252a;
+  --tx:#f2f1ea; --tx2:#a9a7a0; --tx3:#77756f;
+  --line:rgba(255,255,255,.09); --up:#f0776a; --down:#5dcaa5; --track:rgba(255,255,255,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
+  font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.hd{position:sticky;top:0;z-index:10;background:rgba(20,20,22,.92);
+  backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+  padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:.5px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px}
+.live{width:6px;height:6px;border-radius:50%;background:var(--down);animation:p 2.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(93,202,165,.5)}70%{box-shadow:0 0 0 6px rgba(93,202,165,0)}100%{box-shadow:0 0 0 0 rgba(93,202,165,0)}}
+.time{margin-left:auto;font-size:11px;color:var(--tx3);font-variant-numeric:tabular-nums}
+  .time.stale{color:var(--warn,#e0a33a)}
+.rf{width:30px;height:30px;border-radius:9px;border:.5px solid var(--line);background:var(--card2);
+  color:var(--tx2);display:grid;place-items:center;font-size:15px;transition:transform .5s}
+.rf:active{background:#2e2e34}
+.rf.spin{transform:rotate(360deg)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:11px}
+.tab{border:.5px solid var(--line);background:transparent;color:var(--tx2);border-radius:9px;
+  padding:7px 0;font-size:13px;font-family:inherit;font-weight:500}
+.tab[aria-selected="true"]{background:var(--up);border-color:var(--up);color:#1b1412;font-weight:600}
+.chips{display:flex;align-items:center;gap:6px;margin-top:9px}
+.lbl{font-size:11px;color:var(--tx3);margin-right:2px}
+.chip{border:.5px solid var(--line);background:transparent;color:var(--tx2);border-radius:7px;
+  padding:3px 9px;font-size:11px;font-family:inherit}
+.chip[aria-pressed="true"]{border-color:var(--up);color:var(--up)}
+.lv{margin-left:auto;font-size:11px;color:var(--tx3);border:.5px solid var(--line);
+  border-radius:7px;padding:3px 9px;background:transparent;font-family:inherit}
+.list{padding:8px 12px 0}
+.row{background:var(--card);border-radius:13px;padding:11px 13px;margin-bottom:8px;
+  display:flex;align-items:center;gap:10px;border:.5px solid var(--line)}
+.rk{width:18px;font-size:11px;color:var(--tx3);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.mid{flex:1;min-width:0}
+.nm{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:11px;color:var(--tx3);margin-top:1px;font-variant-numeric:tabular-nums}
+.meter{height:3px;border-radius:2px;background:var(--track);margin-top:5px;overflow:hidden}
+.meter i{display:block;height:3px;border-radius:2px;background:var(--up);opacity:.85}
+.vals{text-align:right;flex:0 0 auto}
+.h{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--up);letter-spacing:-.2px}
+.h.neg{color:var(--down)}
+.e{font-size:11px;color:var(--tx3);margin-top:1px;font-variant-numeric:tabular-nums}
+.note{padding:10px 16px 0;font-size:11px;line-height:1.7;color:var(--tx3)}
+.sk{height:70px;border-radius:13px;background:linear-gradient(90deg,#1e1e21,#28282d,#1e1e21);
+  background-size:200% 100%;animation:sh 1.3s infinite;margin-bottom:8px}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.err{background:#2a1d1f;border:.5px solid #5a2a2a;color:#f0a9a2;border-radius:12px;
+  padding:12px;font-size:12px;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div class="hrow">
+    <span class="live"></span>
+    <h1>特勤制造收益</h1>
+    <span class="time" id="upd">加载中…</span>
+    <div class="rf" id="rf">↻</div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="chips">
+    <span class="lbl">收货</span>
+    <div id="gap" style="display:flex;gap:6px">
+      <button class="chip" data-t="6">6h</button>
+      <button class="chip" data-t="8" aria-pressed="true">8h</button>
+      <button class="chip" data-t="12">12h</button>
+      <button class="chip" data-t="24">24h</button>
+    </div>
+    <button class="lv" id="lv">制造 Lv3</button>
+  </div>
+</div>
+<div class="list" id="list"></div>
+<div class="note" id="note">
+  名次来自交易行实时行情聚合，绝对值可能偏高，下单前以游戏内实际到手价为准。<br>
+  每 60 秒自动刷新一次。
+</div>
+
+<script>
+const SC = (new URLSearchParams(location.search).get("sharecode") || localStorage.getItem("sc") || "");
+if (SC) localStorage.setItem("sc", SC);
+const ST = [["workbench","工作台"],["armory","防具台"],["tech","技术中心"],["pharmacy","制药台"]];
+const s = { station:"workbench", level:3, T:8, data:null };
+const $ = id => document.getElementById(id);
+const fmt = n => n==null ? "—" : n.toLocaleString("zh-CN");
+const cycle = (d,T) => d<=T ? T : Math.ceil(d/T)*T;
+const eff = r => Math.round(r.p / cycle(r.h, s.T));
+
+function renderTabs(){
+  $("tabs").innerHTML = ST.map(([k,l])=>
+    `<button class="tab" data-k="${k}" aria-selected="${k===s.station}">${l}</button>`).join("");
+}
+
+function render(){
+  const d = s.data;
+  if(!d) return;
+  const rows = (d.rows||[]).filter(r=>r.s===s.station && r.l===s.level)
+    .sort((a,b)=>(b.ph||0)-(a.ph||0)).slice(0,10);
+  if(!rows.length){
+    $("list").innerHTML = `<div class="err">没有拿到数据，稍后点右上角刷新。</div>`;
+    return;
+  }
+  const max = Math.max(1, ...rows.map(r=>Math.abs(r.ph||0)));
+  $("list").innerHTML = rows.map((r,i)=>{
+    const neg = (r.p||0) < 0;
+    const w = Math.max(3, Math.round(Math.abs(r.ph||0)/max*100));
+    return `<div class="row">
+      <span class="rk">${i+1}</span>
+      <div class="mid">
+        <div class="nm">${r.n}</div>
+        <div class="sub">${r.h}h${r.g?` · ${r.g}级`:""}${neg?" · 亏损":""}</div>
+        <div class="meter"><i style="width:${w}%;${neg?"background:var(--down)":""}"></i></div>
+      </div>
+      <div class="vals">
+        <div class="h ${neg?"neg":""}">${fmt(r.ph)}</div>
+        <div class="e">${fmt(eff(r))}/h @${s.T}h</div>
+      </div>
+    </div>`;
+  }).join("");
+  // 数据新鲜度：源站按 10 分钟一档发布，展示批次时间 + 距今多久
+  (function(){
+    const raw = d.updated_at || "";
+    const hm = raw.slice(11,16);
+    let age = "", mins = null;
+    if(raw){
+      const at = new Date(raw.replace(" ", "T"));
+      if(!isNaN(at)){
+        mins = Math.round((Date.now() - at.getTime()) / 60000);
+        age = mins <= 0 ? "刚刚" : (mins < 60 ? mins + " 分钟前" : Math.floor(mins/60) + " 小时前");
+      }
+    }
+    const el = $("upd");
+    el.textContent = hm ? ("更新 " + hm + (age ? " · " + age : "")) : "更新 --:--";
+    el.classList.toggle("stale", mins !== null && mins > 20);
+  })();
+  $("lv").textContent = "制造 Lv" + s.level;
+}
+
+let loading = false;
+async function load(force){
+  if(loading) return; loading = true;
+  const rf = $("rf"); rf.classList.add("spin");
+  try{
+    const qs = [];
+    if (SC) qs.push("sharecode=" + encodeURIComponent(SC));
+    if (force) qs.push("force=1");
+    const r = await fetch("/api/data" + (qs.length ? "?" + qs.join("&") : ""), {cache:"no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if(j && j.rows && j.rows.length){ s.data = j; }
+    else if(!s.data){ $("upd").textContent = "暂无数据"; }
+  }catch(e){
+    if(!s.data) $("upd").textContent = "网络异常";
+  }finally{
+    loading = false; rf.classList.remove("spin");
+    renderTabs(); render();
+  }
+}
+
+document.addEventListener("click", ev=>{
+  const t = ev.target.closest(".tab");
+  if(t){ s.station = t.dataset.k; renderTabs(); render(); return; }
+  const g = ev.target.closest(".chip");
+  if(g){ s.T = +g.dataset.t;
+    [...document.querySelectorAll(".chip")].forEach(b=>b.setAttribute("aria-pressed", b===g));
+    render(); return; }
+  if(ev.target.id === "lv"){ s.level = s.level%3 + 1; render(); return; }
+  if(ev.target.closest(".rf")){ load(true); }
+});
+
+renderTabs();
+$("list").innerHTML = Array(6).fill('<div class="sk"></div>').join("");
+load(false);
+setInterval(()=>load(false), 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) load(false); });
+</script>
+</body>
+</html>

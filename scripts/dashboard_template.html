@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>特勤处制造收益看板</title>
+<style>
+:root{
+  --bg:#f6f5f2; --card:#ffffff; --line:rgba(0,0,0,.12); --line-soft:rgba(0,0,0,.06);
+  --tx:#1c1c1c; --tx2:#5f5e5a; --tx3:#8b8a85;
+  --up:#c0392b; --down:#1d9e75; --accent:#b3392f; --track:rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1a1a19; --card:#232322; --line:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.07);
+    --tx:#f0efe9; --tx2:#b4b2a9; --tx3:#8b8a85;
+    --up:#f0776a; --down:#5dcaa5; --accent:#e0715f; --track:rgba(255,255,255,.07);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--tx);
+  font:400 14px/1.6 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:19px;font-weight:600;margin:0 0 4px}
+.meta{font-size:12px;color:var(--tx3);margin-bottom:20px}
+.meta b{color:var(--tx2);font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:18px}
+.card{background:var(--card);border:.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.card .st{font-size:12px;color:var(--tx3);margin-bottom:2px}
+.card .nm{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .vv{font-size:13px;color:var(--up);font-variant-numeric:tabular-nums;margin-top:6px}
+.card .vv span{color:var(--tx3);font-size:12px}
+.bar{background:var(--card);border:.5px solid var(--line);border-radius:12px;padding:10px 12px;
+  display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:.5px solid var(--line);background:transparent;color:var(--tx2);border-radius:8px;
+  padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sep{width:1px;height:18px;background:var(--line)}
+select,input{font-family:inherit;font-size:13px;color:var(--tx);background:var(--card);
+  border:.5px solid var(--line);border-radius:8px;padding:5px 8px;outline:none}
+input{width:150px}
+.mini{display:flex;gap:4px}
+.mini button{border:.5px solid var(--line);background:transparent;color:var(--tx2);border-radius:7px;
+  padding:4px 9px;font-size:12px;cursor:pointer;font-family:inherit}
+.mini button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;
+  border:.5px solid var(--line);font-variant-numeric:tabular-nums;table-layout:fixed}
+th,td{padding:9px 10px;text-align:left;border-bottom:.5px solid var(--line-soft);font-size:13px}
+th{font-size:12px;font-weight:500;color:var(--tx3);background:var(--card);position:sticky;top:0;
+  border-bottom:.5px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right}
+.rk{color:var(--tx3);font-size:12px;width:38px}
+.nmcell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{height:4px;background:var(--track);border-radius:2px;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:4px;background:var(--up);border-radius:2px;opacity:.75}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.gd{display:inline-block;font-size:11px;color:var(--tx3);border:.5px solid var(--line);
+  border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.note{margin-top:16px;font-size:12px;color:var(--tx3);line-height:1.7}
+.note b{color:var(--tx2);font-weight:500}
+.empty{padding:26px;text-align:center;color:var(--tx3);font-size:13px;background:var(--card);
+  border:.5px solid var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>特勤处制造收益看板</h1>
+  <div class="meta">
+    行情时间 <b id="upd">—</b> ｜ 抓取时间 <b id="fet">—</b> ｜ 数据源
+    <a href="https://shushu.fan/chi/profitRank" style="color:var(--tx2)">三角洲鼠鼠工具</a>
+    ｜ 共 <b id="cnt">—</b> 条配方
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="sep"></div>
+    <select id="lv">
+      <option value="3" selected>制造等级 3</option>
+      <option value="2">制造等级 2</option>
+      <option value="1">制造等级 1</option>
+    </select>
+    <select id="sort">
+      <option value="h">按每小时利润</option>
+      <option value="t">按总利润</option>
+      <option value="o">按时长（短→长）</option>
+      <option value="e">按有效收益</option>
+    </select>
+    <div class="sep"></div>
+    <span style="font-size:12px;color:var(--tx3)">上线间隔</span>
+    <div class="mini" id="gap">
+      <button data-t="6">6h</button><button data-t="8" aria-pressed="true">8h</button>
+      <button data-t="12">12h</button><button data-t="24">24h</button>
+    </div>
+    <div class="sep"></div>
+    <input id="q" placeholder="搜索物品…">
+  </div>
+
+  <table>
+    <colgroup><col style="width:38px"><col><col style="width:74px"><col style="width:104px"><col style="width:108px"><col style="width:112px"></colgroup>
+    <thead><tr>
+      <th class="rk">#</th><th>物品</th><th class="n">时长</th><th class="n">每小时利润</th>
+      <th class="n">总利润</th><th class="n">有效 / 小时</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">没有匹配的物品</div>
+
+  <div class="note">
+    <b>“有效 / 小时”</b>：按你设定上线间隔折算的真实效率。若成品时长 d ≤ 间隔 T，工位在收货前一直空转，周期按 T 计；若 d &gt; T，则等到下一个间隔点才能收，周期按 ⌈d/T⌉×T 计。空工位就是纯亏损。<br>
+    <b>口径提示</b>：同一时段另一家看板（aitags，18:22 更新）给出的 8 小时榜首是：工作台 .300 BLK TAC-TX 34,294/h、防具台 重型突击背心 29,650/h、制药台 高级头盔维修组合 5,136/h，普遍比本页低 20–40%。两边<b>名次顺序基本一致、绝对值差异大</b>，差异来自制造等级、手续费与批量口径。挑物品看名次，算收益以游戏内交易行实际到手为准。<br>
+    <b>刷新</b>：<code style="font-family:ui-monospace,monospace">python3 scripts/fetch_manufacture.py</code>
+  </div>
+</div>
+
+<script>
+const PAYLOAD = /*__DATA__*/;
+const STATIONS = [["workbench","工作台"],["armory","防具台"],["tech","技术中心"],["pharmacy","制药台"]];
+const fmt = n => (n===null||n===undefined) ? "—" : n.toLocaleString("zh-CN");
+const st = { station:"workbench", level:3, sort:"h", T:8, q:"" };
+
+document.getElementById("upd").textContent = PAYLOAD.updated_at;
+document.getElementById("fet").textContent = PAYLOAD.fetched_at;
+document.getElementById("cnt").textContent = PAYLOAD.rows.length;
+
+const cycle = (d,T) => T<=0 ? d : (d<=T ? T : Math.ceil(d/T)*T);
+const eff = r => Math.round(r.profit / cycle(r.hours, st.T));
+
+function renderCards(){
+  const box = document.getElementById("cards");
+  box.innerHTML = STATIONS.map(([k,label])=>{
+    const pool = PAYLOAD.rows.filter(r=>r.station===k && r.level===st.level);
+    if(!pool.length) return `<div class="card"><div class="st">${label}</div><div class="nm">无数据</div></div>`;
+    const top = pool.reduce((a,b)=> (b.profit_per_hour||0)>(a.profit_per_hour||0)?b:a);
+    return `<div class="card">
+      <div class="st">${label} · 每小时榜首</div>
+      <div class="nm" title="${top.name}">${top.name}</div>
+      <div class="vv">${fmt(top.profit_per_hour)}<span> /h ｜ 总 ${fmt(top.profit)} ｜ ${top.hours}h</span></div>
+    </div>`;
+  }).join("");
+}
+
+function renderTabs(){
+  document.getElementById("tabs").innerHTML = STATIONS.map(([k,label])=>{
+    const n = PAYLOAD.rows.filter(r=>r.station===k && r.level===st.level).length;
+    return `<button class="tab" role="tab" data-k="${k}" aria-selected="${k===st.station}">${label}<span style="opacity:.6;font-size:11px"> ${n}</span></button>`;
+  }).join("");
+}
+
+function renderTable(){
+  let rows = PAYLOAD.rows.filter(r=>r.station===st.station && r.level===st.level);
+  if(st.q) rows = rows.filter(r=> r.name.toLowerCase().includes(st.q.toLowerCase()));
+  if(st.sort==="h") rows.sort((a,b)=>(b.profit_per_hour||0)-(a.profit_per_hour||0));
+  if(st.sort==="t") rows.sort((a,b)=>(b.profit||0)-(a.profit||0));
+  if(st.sort==="o") rows.sort((a,b)=>a.hours-b.hours);
+  if(st.sort==="e") rows.sort((a,b)=>eff(b)-eff(a));
+
+  const max = Math.max(1, ...rows.map(r=>Math.abs(eff(r))));
+  const tb = document.getElementById("tb");
+  document.getElementById("empty").style.display = rows.length ? "none" : "block";
+  tb.innerHTML = rows.map((r,i)=>{
+    const e = eff(r);
+    const cls = (r.profit>=0) ? "pos" : "neg";
+    const w = Math.max(2, Math.round(Math.abs(e)/max*100));
+    return `<tr>
+      <td class="rk">${i+1}</td>
+      <td class="nmcell" title="${r.name}">${r.name}${r.grade?`<span class="gd">${r.grade}级</span>`:""}
+        <div class="meter"><i style="width:${w}%;${r.profit<0?"background:var(--down)":""}"></i></div></td>
+      <td class="n">${r.hours}h</td>
+      <td class="n ${cls}">${fmt(r.profit_per_hour)}</td>
+      <td class="n ${cls}">${fmt(r.profit)}</td>
+      <td class="n ${cls}">${fmt(e)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderAll(){ renderCards(); renderTabs(); renderTable(); }
+
+document.addEventListener("click", ev=>{
+  const tab = ev.target.closest(".tab");
+  if(tab){ st.station = tab.dataset.k; renderAll(); return; }
+  const g = ev.target.closest("#gap button");
+  if(g){
+    st.T = +g.dataset.t;
+    [...document.querySelectorAll("#gap button")].forEach(b=>b.setAttribute("aria-pressed", b===g));
+    renderTable();
+  }
+});
+document.getElementById("lv").addEventListener("change", e=>{ st.level = +e.target.value; renderAll(); });
+document.getElementById("sort").addEventListener("change", e=>{ st.sort = e.target.value; renderTable(); });
+document.getElementById("q").addEventListener("input", e=>{ st.q = e.target.value.trim(); renderTable(); });
+
+renderAll();
+</script>
+</body>
+</html>

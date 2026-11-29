@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>特勤收益挂件</title>
+<style>
+:root{
+  --bg:rgba(23,23,26,.96);
+  --tx:#f2f1ea; --tx2:#a9a7a0; --tx3:#77756f;
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.06);
+  --up:#f0776a; --down:#5dcaa5; --track:rgba(255,255,255,.07); --pill:rgba(255,255,255,.06);
+}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;cursor:default}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  font:400 12px/1.5 -apple-system,"PingFang SC",sans-serif;color:var(--tx);
+  background:var(--bg);border-radius:16px;border:.5px solid var(--line);
+  display:flex;flex-direction:column;padding:0;
+}
+.hd{display:flex;align-items:center;gap:7px;padding:11px 13px 9px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--down);flex:0 0 auto;
+  box-shadow:0 0 0 0 rgba(93,202,165,.5);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(93,202,165,.45)}70%{box-shadow:0 0 0 7px rgba(93,202,165,0)}100%{box-shadow:0 0 0 0 rgba(93,202,165,0)}}
+.t1{font-size:12.5px;font-weight:600;letter-spacing:.2px}
+.t2{margin-left:auto;font-size:10.5px;color:var(--tx3);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.t2.stale{color:#e0a33a}
+.x{position:relative;flex:0 0 auto;width:15px;height:15px;margin-left:2px;padding:0;display:flex;
+   align-items:center;justify-content:center;border:0;border-radius:50%;
+   background:rgba(255,255,255,.07);color:var(--tx3);cursor:pointer;
+   -webkit-appearance:none;transition:background .12s,color .12s}
+.x::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.x:hover{background:#e5544b;color:#fff}
+.x:active{background:#c53d35;color:#fff}
+.tabs{display:flex;gap:4px;padding:0 11px 9px}
+.tab{flex:1;text-align:center;padding:4px 0;font-size:11px;color:var(--tx2);
+  background:transparent;border:.5px solid var(--line);border-radius:7px;font-family:inherit}
+.tab[aria-selected="true"]{background:var(--up);border-color:var(--up);color:#1b1412;font-weight:600}
+.list{flex:1;overflow-y:auto;padding:0 5px}
+.list::-webkit-scrollbar{width:0}
+.row{display:flex;align-items:center;gap:7px;padding:3.5px 8px;border-radius:8px}
+.row:nth-child(odd){background:rgba(255,255,255,.016)}
+.rk{width:14px;font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.mid{flex:1;min-width:0}
+.nm{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums}
+.meter{height:3px;border-radius:2px;background:var(--track);margin-top:2px;overflow:hidden}
+.meter i{display:block;height:3px;border-radius:2px;background:var(--up);opacity:.85}
+.vals{text-align:right;flex:0 0 auto}
+.h{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--up)}
+.h.neg{color:var(--down)}
+.e{font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums}
+.ft{display:flex;align-items:center;gap:6px;padding:8px 12px 10px;border-top:.5px solid var(--line2)}
+.lbl{font-size:10px;color:var(--tx3)}
+.mini{display:flex;gap:3px}
+.mini button{border:.5px solid var(--line);background:transparent;color:var(--tx2);border-radius:6px;
+  padding:2px 6px;font-size:10px;font-family:inherit}
+.mini button[aria-pressed="true"]{border-color:var(--up);color:var(--up)}
+.lv{margin-left:auto;font-size:10px;color:var(--tx3);border:.5px solid var(--line);border-radius:6px;padding:2px 6px}
+</style>
+</head>
+<body>
+  <div class="hd" id="drag">
+    <span class="dot"></span>
+    <span class="t1">特勤制造收益</span>
+    <span class="t2" id="upd">--:--</span>
+    <button class="x" id="x" title="关闭挂件" aria-label="关闭挂件">
+      <svg viewBox="0 0 10 10" width="7" height="7"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+    </button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+  <div class="ft">
+    <span class="lbl">收货间隔</span>
+    <div class="mini" id="gap">
+      <button data-t="6">6h</button><button data-t="8" aria-pressed="true">8h</button>
+      <button data-t="12">12h</button><button data-t="24">24h</button>
+    </div>
+    <span class="lv" id="lv">制造 Lv3</span>
+  </div>
+
+<script>
+const PAYLOAD = /*__DATA__*/;
+const STATIONS = [["workbench","工作台"],["armory","防具台"],["tech","技术中心"],["pharmacy","制药台"]];
+const st = { station:"workbench", level:3, T:8 };
+const fmt = n => n==null ? "—" : n.toLocaleString("zh-CN");
+const cycle = (d,T) => d<=T ? T : Math.ceil(d/T)*T;
+const eff = r => Math.round(r.profit / cycle(r.hours, st.T));
+
+(function(){
+  // 源站按 10 分钟一档发布，这里同时显示批次时间与距今多久，超过 20 分钟转黄提示
+  var raw = PAYLOAD.updated_at || "", hm = raw.slice(11,16), age = "", mins = null;
+  if (raw) {
+    var at = new Date(raw.replace(" ", "T"));
+    if (!isNaN(at)) {
+      mins = Math.round((Date.now() - at.getTime()) / 60000);
+      age = mins <= 0 ? "刚刚" : (mins < 60 ? mins + "分前" : Math.floor(mins/60) + "小时前");
+    }
+  }
+  var el = document.getElementById("upd");
+  el.textContent = (hm || "--:--") + (age ? " · " + age : "");
+  if (mins !== null && mins > 20) el.classList.add("stale");
+})();
+
+function pool(){
+  return PAYLOAD.rows.filter(r=>r.station===st.station && r.level===st.level)
+    .sort((a,b)=>(b.profit_per_hour||0)-(a.profit_per_hour||0)).slice(0,8);
+}
+function renderTabs(){
+  document.getElementById("tabs").innerHTML = STATIONS.map(([k,l])=>
+    `<button class="tab" data-k="${k}" aria-selected="${k===st.station}">${l}</button>`).join("");
+}
+function renderList(){
+  const rows = pool();
+  const max = Math.max(1, ...rows.map(r=>Math.abs(r.profit_per_hour||0)));
+  document.getElementById("list").innerHTML = rows.map((r,i)=>{
+    const w = Math.max(3, Math.round(Math.abs(r.profit_per_hour||0)/max*100));
+    const neg = (r.profit<0);
+    return `<div class="row">
+      <span class="rk">${i+1}</span>
+      <div class="mid">
+        <div class="nm" title="${r.name}">${r.name}</div>
+        <div class="sub">${r.hours}h${neg?" · 亏损":""}</div>
+        <div class="meter"><i style="width:${w}%;${neg?"background:var(--down)":""}"></i></div>
+      </div>
+      <div class="vals">
+        <div class="h ${neg?"neg":""}">${fmt(r.profit_per_hour)}</div>
+        <div class="e">${fmt(eff(r))}/h @${st.T}h</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+function render(){ renderTabs(); renderList();
+  document.getElementById("lv").textContent = "制造 Lv"+st.level; }
+
+document.addEventListener("click", ev=>{
+  const tab = ev.target.closest(".tab");
+  if(tab){ st.station = tab.dataset.k; render(); return; }
+  const g = ev.target.closest("#gap button");
+  if(g){ st.T = +g.dataset.t;
+    [...document.querySelectorAll("#gap button")].forEach(b=>b.setAttribute("aria-pressed", b===g));
+    renderList(); return; }
+  if(ev.target.id === "lv"){ st.level = st.level%3 + 1; render(); }
+});
+
+const hd = document.getElementById("drag");
+hd.addEventListener("mousedown", ()=>{
+  try{ window.webkit.messageHandlers.drag.postMessage(1); }catch(e){}
+});
+
+// 关闭按钮：先确认一次，避免误点把挂件关掉后找不到
+const xb = document.getElementById("x");
+xb.addEventListener("mousedown", (e)=> e.stopPropagation());
+xb.addEventListener("click", (e)=>{
+  e.stopPropagation();
+  xb.style.background = "#e5544b";
+  xb.style.color = "#fff";
+  try{ window.webkit.messageHandlers.win.postMessage("quit"); }catch(err){}
+});
+render();
+</script>
+</body>
+</html>

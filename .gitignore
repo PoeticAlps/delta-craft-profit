@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# WorkBuddy 内部状态与发布标记
+.workbuddy/
+.wbapp_*.genie
+
+# 生成物：跑 scripts/fetch_manufacture.py 会重新产出
+制造收益看板.html
+widget/特勤收益挂件.html
+data/manufacture_latest.json
+data/manufacture_latest.csv
+
+# macOS 应用包里的签名产物（由 build_widget.sh 重新生成）
+widget/特勤收益.app/Contents/_CodeSignature/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# 日志
+*.log
+
+# 桌面应用包：含本机绝对路径，clone 后请用 build_widget.sh 生成
+widget/特勤收益.app/
